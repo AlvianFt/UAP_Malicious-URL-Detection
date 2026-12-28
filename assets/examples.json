@@ -1,0 +1,54 @@
+{
+  "agreed": {
+    "benign": [
+      "randb.about.com/",
+      "wn.com/United_States_U-17_men%27s_national_soccer_team",
+      "flickr.com/photos/billiejoesentourage/4195916078/",
+      "canada.com/saskatoonstarphoenix/news/story.html?id=8d959635-76cf-4df4-a063-b6f2b9e7fe92"
+    ],
+    "defacement": [
+      "affordable-adult-vacations.com/index.php?option=com_content&view=article&id=51&Itemid=72",
+      "synshaltk.dk/index.php?option=com_content&view=article&id=80&Itemid=101",
+      "economyref.com/index.php?option=com_content&view=article&id=25&Itemid=58",
+      "prosenior.ch/index.php?option=com_content&view=section&id=6&Itemid=19"
+    ],
+    "phishing": [
+      "loginppsecondary.org",
+      "skynet.ie/~caolan/Packages/libwmf.html",
+      "games.groups.yahoo.com/group/carwars2/",
+      "boardgames.about.com/cs/cards/"
+    ],
+    "malware": [
+      "mitsui-jyuku.mixh.jp/uploads/2701q2w3ez1x2c3.exe",
+      "42.230.253.238:58921/Mozi.m",
+      "mitsui-jyuku.mixh.jp/uploads/57043fvasea.exe",
+      "mitsui-jyuku.mixh.jp/uploads/177N8Mk0.exe"
+    ]
+  },
+  "disputed": [
+    {
+      "text": "twitpic.com/4wjfx7",
+      "type": "benign"
+    },
+    {
+      "text": "tagzania.com/pt/isle-de-notre-dame-montreal/",
+      "type": "benign"
+    },
+    {
+      "text": "bon-dom.com/kupeli-i-fitobochki/kupel-dlya-bani-derevyannaya-ovalnaya-1000*850*1300",
+      "type": "defacement"
+    },
+    {
+      "text": "pastebin.com/raw/RnFSdTDZ",
+      "type": "malware"
+    },
+    {
+      "text": "grimskunk.com/index.html",
+      "type": "benign"
+    },
+    {
+      "text": "mail.inifapcirpac.gob.mx/Desarrollo/Sigin-inverify.html",
+      "type": "phishing"
+    }
+  ]
+}

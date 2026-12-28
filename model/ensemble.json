@@ -1,0 +1,9 @@
+{
+  "Model": "Ensemble (4 models)",
+  "Accuracy": 0.8955397758792855,
+  "Precision (macro)": 0.8916608289316632,
+  "Recall (macro)": 0.8326063958048036,
+  "F1 (macro)": 0.8560807011387566,
+  "F1 (weighted)": 0.8961175419433228,
+  "ROC-AUC (macro)": 0.975451710160644
+}

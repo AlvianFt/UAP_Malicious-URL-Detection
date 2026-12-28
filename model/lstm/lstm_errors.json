@@ -1,0 +1,98 @@
+{
+  "error_count": 8515,
+  "error_rate": 0.11809330966381892,
+  "confidence_correct": 0.9533676505088806,
+  "confidence_incorrect": 0.7754790186882019,
+  "confidence_gap": 0.1778886318206787,
+  "errors_by_confidence": {
+    "low (<0.6)": 1639,
+    "medium (0.6-0.8)": 2728,
+    "high (>=0.8)": 4148
+  },
+  "confusion_pairs": [
+    {
+      "true": "benign",
+      "predicted": "phishing",
+      "count": 3011,
+      "avg_confidence": 0.7314000129699707,
+      "share_of_true_class_errors": 0.9163
+    },
+    {
+      "true": "defacement",
+      "predicted": "benign",
+      "count": 1923,
+      "avg_confidence": 0.8446000218391418,
+      "share_of_true_class_errors": 0.8228
+    },
+    {
+      "true": "phishing",
+      "predicted": "benign",
+      "count": 1572,
+      "avg_confidence": 0.7807999849319458,
+      "share_of_true_class_errors": 0.9556
+    },
+    {
+      "true": "malware",
+      "predicted": "benign",
+      "count": 991,
+      "avg_confidence": 0.8061000108718872,
+      "share_of_true_class_errors": 0.7947
+    },
+    {
+      "true": "defacement",
+      "predicted": "phishing",
+      "count": 413,
+      "avg_confidence": 0.6797999739646912,
+      "share_of_true_class_errors": 0.1767
+    },
+    {
+      "true": "benign",
+      "predicted": "defacement",
+      "count": 263,
+      "avg_confidence": 0.7833999991416931,
+      "share_of_true_class_errors": 0.08
+    },
+    {
+      "true": "malware",
+      "predicted": "phishing",
+      "count": 210,
+      "avg_confidence": 0.7599999904632568,
+      "share_of_true_class_errors": 0.1684
+    },
+    {
+      "true": "phishing",
+      "predicted": "defacement",
+      "count": 63,
+      "avg_confidence": 0.7648000121116638,
+      "share_of_true_class_errors": 0.0383
+    },
+    {
+      "true": "malware",
+      "predicted": "defacement",
+      "count": 46,
+      "avg_confidence": 0.8730000257492065,
+      "share_of_true_class_errors": 0.0369
+    },
+    {
+      "true": "benign",
+      "predicted": "malware",
+      "count": 12,
+      "avg_confidence": 0.6766999959945679,
+      "share_of_true_class_errors": 0.0037
+    },
+    {
+      "true": "phishing",
+      "predicted": "malware",
+      "count": 10,
+      "avg_confidence": 0.7077999711036682,
+      "share_of_true_class_errors": 0.0061
+    },
+    {
+      "true": "defacement",
+      "predicted": "malware",
+      "count": 1,
+      "avg_confidence": 0.5368000268936157,
+      "share_of_true_class_errors": 0.0004
+    }
+  ]
+}

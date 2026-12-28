@@ -1,0 +1,31 @@
+{
+  "name": "transformer",
+  "arch": "transformer",
+  "hyperparams": {
+    "vocab_size": 298,
+    "num_classes": 4,
+    "max_len": 200,
+    "d_model": 128,
+    "nhead": 4,
+    "num_layers": 3,
+    "ff_dim": 256,
+    "dropout": 0.1
+  },
+  "classes": [
+    "benign",
+    "defacement",
+    "phishing",
+    "malware"
+  ],
+  "max_len": 200,
+  "add_cls": true,
+  "normalize_url": true,
+  "training": {
+    "batch_size": 512,
+    "char_lr": 0.002,
+    "char_epochs": 10,
+    "patience": 2,
+    "weight_decay": 0.0001
+  },
+  "parameters": 461956
+}

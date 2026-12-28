@@ -1,0 +1,21 @@
+{
+  "name": "bert",
+  "arch": "bert",
+  "checkpoint": "google/bert_uncased_L-4_H-256_A-4",
+  "classes": [
+    "benign",
+    "defacement",
+    "phishing",
+    "malware"
+  ],
+  "max_length": 128,
+  "normalize_url": true,
+  "parameters": 11171588,
+  "training": {
+    "lr": 5e-05,
+    "epochs": 3,
+    "batch_size": 256,
+    "scheduler": "linear warmup 6%",
+    "weight_decay": 0.01
+  }
+}

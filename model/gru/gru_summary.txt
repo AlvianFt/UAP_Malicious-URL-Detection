@@ -1,0 +1,13 @@
+CharGRUClassifier(
+  (embedding): Embedding(298, 64, padding_idx=0)
+  (rnn): GRU(64, 128, num_layers=2, batch_first=True, dropout=0.3, bidirectional=True)
+  (head): Sequential(
+    (0): Dropout(p=0.3, inplace=False)
+    (1): Linear(in_features=512, out_features=128, bias=True)
+    (2): ReLU()
+    (3): Dropout(p=0.3, inplace=False)
+    (4): Linear(in_features=128, out_features=4, bias=True)
+  )
+)
+
+Total parameters: 530,692

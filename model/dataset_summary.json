@@ -1,0 +1,145 @@
+{
+  "raw_rows": 651191,
+  "raw_class_counts": {
+    "benign": 428103,
+    "defacement": 96457,
+    "phishing": 94111,
+    "malware": 32520
+  },
+  "cleaning_steps": {
+    "raw rows": 651191,
+    "after dropping empty": 651191,
+    "after dropping duplicates": 639254,
+    "after dropping conflicting labels": 631092
+  },
+  "split_counts": {
+    "train": {
+      "benign": 335797,
+      "defacement": 75054,
+      "phishing": 72325,
+      "malware": 16484,
+      "total": 499660
+    },
+    "validation": {
+      "benign": 39571,
+      "defacement": 9990,
+      "phishing": 8283,
+      "malware": 1484,
+      "total": 59328
+    },
+    "test": {
+      "benign": 47728,
+      "defacement": 10263,
+      "phishing": 8488,
+      "malware": 5625,
+      "total": 72104
+    }
+  },
+  "prefix_rate_percent": {
+    "benign": {
+      "starts with http(s)://": 8.26,
+      "starts with www.": 3.06
+    },
+    "defacement": {
+      "starts with http(s)://": 100.0,
+      "starts with www.": 0.0
+    },
+    "phishing": {
+      "starts with http(s)://": 26.41,
+      "starts with www.": 32.05
+    },
+    "malware": {
+      "starts with http(s)://": 96.28,
+      "starts with www.": 0.16
+    }
+  },
+  "length_stats": {
+    "benign": {
+      "count": 428103.0,
+      "mean": 57.7,
+      "std": 44.3,
+      "min": 6.0,
+      "25%": 31.0,
+      "50%": 46.0,
+      "75%": 71.0,
+      "max": 2175.0
+    },
+    "defacement": {
+      "count": 96457.0,
+      "mean": 86.3,
+      "std": 41.9,
+      "min": 17.0,
+      "25%": 55.0,
+      "50%": 81.0,
+      "75%": 105.0,
+      "max": 327.0
+    },
+    "malware": {
+      "count": 32520.0,
+      "mean": 56.5,
+      "std": 28.4,
+      "min": 7.0,
+      "25%": 33.0,
+      "50%": 49.0,
+      "75%": 76.0,
+      "max": 378.0
+    },
+    "phishing": {
+      "count": 94111.0,
+      "mean": 45.9,
+      "std": 43.8,
+      "min": 1.0,
+      "25%": 25.0,
+      "50%": 35.0,
+      "75%": 49.0,
+      "max": 1779.0
+    }
+  },
+  "char_composition": {
+    "benign": {
+      "dots": 1.938,
+      "slashes": 2.735,
+      "hyphens": 1.839,
+      "digits_ratio": 0.072,
+      "has_@": 0.001,
+      "has_query_?": 0.17,
+      "has_ip": 0.0
+    },
+    "defacement": {
+      "dots": 2.845,
+      "slashes": 3.826,
+      "hyphens": 1.691,
+      "digits_ratio": 0.044,
+      "has_@": 0.0,
+      "has_query_?": 0.57,
+      "has_ip": 0.0
+    },
+    "phishing": {
+      "dots": 2.485,
+      "slashes": 2.662,
+      "hyphens": 0.471,
+      "digits_ratio": 0.047,
+      "has_@": 0.007,
+      "has_query_?": 0.087,
+      "has_ip": 0.005
+    },
+    "malware": {
+      "dots": 2.814,
+      "slashes": 4.016,
+      "hyphens": 0.462,
+      "digits_ratio": 0.243,
+      "has_@": 0.001,
+      "has_query_?": 0.127,
+      "has_ip": 0.363
+    }
+  },
+  "max_len": 200,
+  "coverage_at_max_len": 0.9856702557739263,
+  "vocab_size": 298,
+  "class_weights": {
+    "benign": 0.6098999977111816,
+    "defacement": 1.2900999784469604,
+    "phishing": 1.3142000436782837,
+    "malware": 2.7527999877929688
+  }
+}
