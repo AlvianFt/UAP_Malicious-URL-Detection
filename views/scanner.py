@@ -1,12 +1,14 @@
 """Main page: scan one URL or a list of URLs with one model or all four."""
 
 import re
+import time
 
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
 from malicious_url_detection.inference import DISPLAY_NAMES, ensemble, explain_with_lime
+from malicious_url_detection.loading import buffer_html, scroll_to
 from malicious_url_detection.preprocessing import CLASSES, normalize_url
 from malicious_url_detection.ui import (
     AGAINST, ASSET_DIR, CLASS_INK, CLASS_LABEL_ID, CLASS_MEANING, CLASS_TEXT, SUPPORT, TAG_FILL, available_models, bars_html,
@@ -16,6 +18,7 @@ from malicious_url_detection.ui import (
 
 MAX_URL_LEN = 2000
 MAX_BATCH = 200
+LOG_PAUSE = 0.18  # seconds per log line: the models answer faster than anyone can read
 ALL = "Semua model"
 
 # (row, column, class, example index): real test URLs that all four models classified correctly
@@ -40,12 +43,16 @@ def set_example(url: str, cls: str) -> None:
     st.session_state[f"ex_{cls}"] = st.session_state.get(f"ex_{cls}", 0) + 1
 
 
-def run_scan(url: str, names: list[str]) -> dict:
-    screen, preds = st.empty(), []
+def run_scan(url: str, names: list[str], screen) -> dict:
+    preds = []
     for name in names:
-        screen.markdown(terminal_html(url, preds, running=name), unsafe_allow_html=True)
+        screen.markdown(terminal_html(url, preds, len(names), running=name), unsafe_allow_html=True)
         preds.append(get_classifier(name).predict(url))
+        time.sleep(LOG_PAUSE)
+    screen.markdown(terminal_html(url, preds, len(names)), unsafe_allow_html=True)
+    time.sleep(2 * LOG_PAUSE)
     screen.empty()
+    st.session_state["scan_count"] = st.session_state.get("scan_count", 0) + 1
     return {"url": url, "names": names, "preds": preds, "combined": ensemble(preds) if len(preds) > 1 else preds[0]}
 
 
@@ -82,70 +89,74 @@ with st.container(key="scanbox"):
 
 # ------------------------------------------------------------------ single URL
 if mode == "Satu URL":
+    # placeholders exist on every run: a missing element would shift the ones below it and replay their animations
+    screen = st.empty()
     if submitted:
         cleaned = (url or "").strip()
         if not cleaned:
-            st.warning("Masukkan sebuah URL terlebih dahulu.")
+            screen.warning("Masukkan sebuah URL terlebih dahulu.")
         elif len(cleaned) > MAX_URL_LEN:
-            st.warning(f"URL terlalu panjang (maksimal {MAX_URL_LEN} karakter).")
+            screen.warning(f"URL terlalu panjang (maksimal {MAX_URL_LEN} karakter).")
         elif any(ch.isspace() for ch in cleaned):
-            st.warning("URL tidak boleh mengandung spasi. Untuk beberapa URL sekaligus, pilih mode **Banyak URL**.")
+            screen.warning("URL tidak boleh mengandung spasi. Untuk beberapa URL sekaligus, pilih mode **Banyak URL**.")
         else:
-            st.session_state["last_scan"] = run_scan(cleaned, selected)
+            st.session_state["last_scan"] = run_scan(cleaned, selected, screen)
             st.session_state.pop("lime", None)
+            st.session_state["scroll_to_result"] = True
 
     scan = st.session_state.get("last_scan")
     if scan:
         preds, combined = scan["preds"], scan["combined"]
         normalized = normalize_url(scan["url"])
 
-        section("Hasil pemindaian")
-        changed = normalized != scan["url"]
-        md(evidence_html(scan["url"])
-           + (f'<div class="normalized">Yang dibaca model: <b>{esc(normalized)}</b></div>' if changed else ""))
+        # a new key per scan makes Streamlit rebuild these elements, so their animations play again
+        with st.container(key=f"result-{st.session_state.get('scan_count', 0)}"):
+            section("Hasil pemindaian")
+            md(evidence_html(scan["url"]))
 
-        if len(preds) > 1:
-            votes = sum(p.label == combined.label for p in preds)
-            dots = "".join(f'<i style="background:{TAG_FILL[p.label]}" title="{DISPLAY_NAMES[p.model]}"></i>' for p in preds)
-            who = f"Gabungan {len(preds)} model (rata-rata probabilitas)"
-            agree = f'<span><span class="agree">{dots}</span>{votes} dari {len(preds)} model sepakat</span>'
-        else:
-            who, agree = f"Model {DISPLAY_NAMES[preds[0].model]}", ""
-        word = CLASS_LABEL_ID[combined.label]
-        # a dangerous verdict keeps glitching, a safe one stays calm
-        word_class = ["word"] + ["long"] * (len(word) > 8) + ["danger"] * (combined.label != "benign")
-        md(
-            f'<div class="verdict frame" style="--c:{CLASS_INK[combined.label]};--ct:{CLASS_TEXT[combined.label]}">'
-            f'<div class="left"><div class="label">{esc(who)}</div><div class="{" ".join(word_class)}">{glitch_html(word)}</div>'
-            f'<div class="meaning">{esc(CLASS_MEANING[combined.label])}</div>'
-            f'<div class="meta"><span><b>{combined.confidence * 100:.1f}%</b>keyakinan</span>'
-            f'<span><b>{combined.latency_ms:.0f} ms</b>waktu baca</span>{agree}</div></div>'
-            f'<div class="right"><div class="label" style="margin-bottom:.6rem">Probabilitas per kelas</div>'
-            f'{bars_html(combined.probabilities, delay=0.5)}</div></div>'
-        )
-        if combined.confidence < 0.6:
-            md('<div class="note warn" style="margin-top:1.2rem"><b>Keyakinan rendah.</b> Model ragu di antara beberapa kelas. '
-               "Di data uji, kesalahan jauh lebih sering terjadi pada keyakinan di bawah 60%.</div>")
-        if not re.search(r"[/?]", normalized):
-            md('<div class="note warn" style="margin-top:1.2rem"><b>Keterbatasan data:</b> URL ini hanya berupa domain tanpa path. '
-               "Di dataset latih, 95% URL berbentuk domain saja berlabel phishing, dan halaman depan situs populer "
-               "(misalnya <code>google.com</code>) tidak ada di dalamnya.</div>")
+            if len(preds) > 1:
+                votes = sum(p.label == combined.label for p in preds)
+                dots = "".join(f'<i style="background:{TAG_FILL[p.label]}" title="{DISPLAY_NAMES[p.model]}"></i>' for p in preds)
+                who = f"Gabungan {len(preds)} model"
+                agree = f'<span><span class="agree">{dots}</span>{votes} dari {len(preds)} model sepakat</span>'
+            else:
+                who, agree = f"Model {DISPLAY_NAMES[preds[0].model]}", ""
+            word = CLASS_LABEL_ID[combined.label]
+            # a dangerous verdict keeps glitching, a safe one stays calm
+            word_class = ["word"] + ["long"] * (len(word) > 8) + ["danger"] * (combined.label != "benign")
+            md(
+                f'<div class="verdict frame" style="--c:{CLASS_INK[combined.label]};--ct:{CLASS_TEXT[combined.label]}">'
+                f'<div class="left"><div class="label">{esc(who)}</div><div class="{" ".join(word_class)}">{glitch_html(word)}</div>'
+                f'<div class="meaning">{esc(CLASS_MEANING[combined.label])}</div>'
+                f'<div class="meta"><span><b>{combined.confidence * 100:.1f}%</b>keyakinan</span>'
+                f'<span><b>{combined.latency_ms:.0f} ms</b>waktu baca</span>{agree}</div></div>'
+                f'<div class="right"><div class="label" style="margin-bottom:.6rem">Probabilitas per kelas</div>'
+                f'{bars_html(combined.probabilities, delay=0.5)}</div></div>'
+            )
+            if combined.confidence < 0.6:
+                md('<div class="note warn" style="margin-top:1.2rem"><b>Keyakinan rendah.</b> Model ragu di antara beberapa kelas. '
+                   "Di data uji, kesalahan jauh lebih sering terjadi pada keyakinan di bawah 60%.</div>")
+            if not re.search(r"[/?]", normalized):
+                md('<div class="note warn" style="margin-top:1.2rem"><b>Keterbatasan data:</b> URL ini hanya berupa domain tanpa path. '
+                   "Di dataset latih, 95% URL berbentuk domain saja berlabel phishing, dan halaman depan situs populer "
+                   "(misalnya <code>google.com</code>) tidak ada di dalamnya.</div>")
 
-        if len(preds) > 1:
-            section("Pendapat tiap model", None if votes == len(preds) else
-                    "Kartu bergaris putus-putus berarti model itu berbeda pendapat dengan hasil gabungan.")
-            cards = []
-            for i, p in enumerate(preds):
-                cards.append(
-                    f'<div class="examiner{"" if p.label == combined.label else " dissent"}">'
-                    f'<div class="head"><span class="model">{DISPLAY_NAMES[p.model]}</span><span>{p.latency_ms:.0f} ms</span></div>'
-                    f'{tag_html(p.label)}{bars_html(p.probabilities, delay=0.7 + i * 0.1)}</div>'
-                )
-            md('<div class="examiners">' + "".join(cards) + "</div>")
+            if len(preds) > 1:
+                section("Pendapat tiap model")
+                cards = []
+                for i, p in enumerate(preds):
+                    cards.append(
+                        f'<div class="examiner{"" if p.label == combined.label else " dissent"}" style="--i:{i}">'
+                        f'<div class="head"><span class="model">{DISPLAY_NAMES[p.model]}</span><span>{p.latency_ms:.0f} ms</span></div>'
+                        f'{tag_html(p.label)}{bars_html(p.probabilities, delay=0.7 + i * 0.1)}</div>'
+                    )
+                md('<div class="examiners">' + "".join(cards) + "</div>")
 
-        section("Bagian URL yang memengaruhi hasil",
-                "LIME memotong URL di tanda <code>/ . ? = - _</code>, lalu menyembunyikan potongan secara acak ratusan kali "
-                "dan mengamati perubahan keyakinan model.")
+        slot = st.empty()
+        if st.session_state.pop("scroll_to_result", False):
+            scroll_to(f"result-{st.session_state['scan_count']}", slot)
+
+        section("Bagian URL yang memengaruhi hasil")
         default = best_model_name()
         names = scan["names"]
         c1, c2, c3 = st.columns([1.3, 1.3, 1], vertical_alignment="bottom")
@@ -153,8 +164,9 @@ if mode == "Satu URL":
                                   format_func=lambda m: DISPLAY_NAMES[m])
         samples = c2.select_slider("Jumlah sampel LIME", [200, 400, 800], value=400,
                                    help="Lebih banyak sampel = penjelasan lebih stabil, tetapi lebih lambat.")
-        if c3.button("Jelaskan", width="stretch"):
-            with st.spinner("LIME sedang mengacak potongan URL…"):
+        clicked, waiting = c3.button("Jelaskan", width="stretch"), st.empty()
+        if clicked:
+            with waiting, st.spinner("LIME sedang mengacak potongan URL…"):
                 segments, label = explain_with_lime(get_classifier(lime_model), scan["url"], num_samples=samples)
             st.session_state["lime"] = {"model": lime_model, "segments": segments, "label": label, "url": scan["url"]}
 
@@ -171,21 +183,24 @@ if mode == "Satu URL":
 
 # ------------------------------------------------------------------ batch
 else:
+    waiting = st.empty()
     if batch_go:
         urls = [u.strip() for u in (raw or "").splitlines() if u.strip()][:MAX_BATCH]
         if not urls:
-            st.warning("Belum ada URL yang dimasukkan.")
+            waiting.warning("Belum ada URL yang dimasukkan.")
         else:
-            with st.spinner(f"Memeriksa {len(urls)} URL…"):
-                table = pd.DataFrame({"URL": urls})
-                prob_sum = None
-                for name in selected:
-                    probs = get_classifier(name).predict_proba(urls)
-                    table[DISPLAY_NAMES[name]] = [CLASS_LABEL_ID[CLASSES[i]] for i in probs.argmax(1)]
-                    prob_sum = probs if prob_sum is None else prob_sum + probs
-                mean = prob_sum / len(selected)
-                table.insert(1, "Hasil", [CLASS_LABEL_ID[CLASSES[i]] for i in mean.argmax(1)])
-                table.insert(2, "Keyakinan", mean.max(1))
+            table = pd.DataFrame({"URL": urls})
+            prob_sum = None
+            for i, name in enumerate(selected):
+                waiting.markdown(buffer_html(f"{DISPLAY_NAMES[name]} memeriksa {len(urls)} URL", i, len(selected)), unsafe_allow_html=True)
+                probs = get_classifier(name).predict_proba(urls)
+                table[DISPLAY_NAMES[name]] = [CLASS_LABEL_ID[CLASSES[i]] for i in probs.argmax(1)]
+                prob_sum = probs if prob_sum is None else prob_sum + probs
+                time.sleep(LOG_PAUSE)
+            waiting.empty()
+            mean = prob_sum / len(selected)
+            table.insert(1, "Hasil", [CLASS_LABEL_ID[CLASSES[i]] for i in mean.argmax(1)])
+            table.insert(2, "Keyakinan", mean.max(1))
             st.session_state["batch"] = table
 
     table = st.session_state.get("batch")

@@ -7,6 +7,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from malicious_url_detection.inference import DISPLAY_NAMES
+from malicious_url_detection.loading import buffer_html
 from malicious_url_detection.preprocessing import normalize_url
 from malicious_url_detection.ui import (
     ASSET_DIR, MODEL_DIR, MODEL_INK, available_models, ensemble_scores, esc, figures_html, get_classifier, hero, load_json, md, section, styled,
@@ -33,8 +34,7 @@ hero(
 md(figures_html([(DISPLAY_NAMES[m], params(m), "parameter") for m in ORDER], quiet=True))
 
 # ------------------------------------------------------------------ 01 tokens
-section("Apa yang sebenarnya dilihat model",
-        "Ketik URL apa saja untuk melihat cara tiap model memecahnya.")
+section("Apa yang sebenarnya dilihat model")
 with st.container(key="panel-tokens"):
     sample = st.text_input("URL percobaan", value="secure-login.paypa1-verify.com/account/update.php?id=9921", key="guide_url")
 text = normalize_url(sample)[:120]
@@ -48,8 +48,7 @@ if "bert" in models:
         f'<span class="token{" sub" if p.startswith("##") else ""}" style="animation-delay:{min(i * 0.03, .8):.3f}s">{esc(p)}</span>'
         for i, p in enumerate(pieces)
     )
-    bert_foot = ("Kata yang dikenal dari teks bahasa Inggris tetap utuh. Kata asing dipecah menjadi potongan "
-                 "bergaris putus-putus (<code>##</code>). Semua huruf diubah menjadi kecil.")
+    bert_foot = "Kata yang sudah dikenal tetap utuh, kata asing dipecah menjadi potongan <code>##</code>."
     bert_count = len(pieces)
 else:
     bert_tokens, bert_foot, bert_count = "", "Model BERT belum tersedia.", 0
@@ -57,17 +56,13 @@ md(
     f'<div class="readers">'
     f'<div class="reader"><div class="token-head">LSTM · GRU · Transformer</div><div class="sub-head">per karakter</div>{chars}'
     f'<div class="count">{len(text)} <span class="label">langkah</span></div>'
-    f'<div class="foot-note">Setiap karakter dibaca apa adanya, termasuk angka <code>1</code> di <code>paypa1</code>. '
-    f"Tidak ada kata yang \"tidak dikenal\".</div></div>"
+    f'<div class="foot-note">Setiap karakter dibaca apa adanya, jadi ejaan tiruan seperti <code>paypa1</code> tetap terlihat.</div></div>'
     f'<div class="reader"><div class="token-head">BERT</div><div class="sub-head">potongan kata (WordPiece)</div>{bert_tokens}'
     f'<div class="count">{bert_count} <span class="label">token</span></div><div class="foot-note">{bert_foot}</div></div></div>'
 )
-md('<div class="note" style="margin-top:1rem">Inilah perbedaan paling mendasar. Model karakter melihat ejaan persis, yang berguna '
-   "untuk mendeteksi typosquatting seperti <code>paypa1</code>. BERT melihat kata dan sub-kata yang sudah ia pelajari dari "
-   "jutaan teks, sehingga lebih cepat memahami kata seperti <code>login</code>, <code>verify</code>, atau <code>update</code>.</div>")
 
 # ------------------------------------------------------------------ 02 architecture
-section("Susunan lapisan", "Lapisan hijau adalah inti tiap model, tempat urutan karakter atau token diolah.")
+section("Susunan lapisan")
 
 
 def hp(name: str, key: str, default):
@@ -134,26 +129,25 @@ if rows:
         "</div>"
     )
     voted = ensemble_scores()
-    proof = (f' Di data uji, akurasinya <b>{voted["Accuracy"] * 100:.2f}%</b> dan macro-F1 <b>{voted["F1 (macro)"]:.4f}</b>, '
-             "lebih tinggi dari model tunggal mana pun.") if voted else ""
-    md('<div class="note" style="margin-top:1rem">Untuk pemakaian nyata, mode <b>Semua model</b> di halaman Pemindai '
-       f"menggabungkan keempatnya (soft voting), sehingga kesalahan satu model bisa dikoreksi oleh tiga model lainnya.{proof}</div>")
+    if voted:
+        md('<div class="note" style="margin-top:1rem">Akurasi dan macro-F1 tertinggi didapat dengan mode <b>Semua model</b>: '
+           f'<b>{voted["Accuracy"] * 100:.2f}%</b> dan <b>{voted["F1 (macro)"]:.4f}</b>.</div>')
 
 # ------------------------------------------------------------------ 05 live speed
-section("Uji kecepatan langsung", "Mengukur waktu prediksi tiap model pada 100 URL.")
-if st.button("Jalankan uji kecepatan", disabled=not models):
+section("Uji kecepatan langsung")
+clicked, progress = st.button("Jalankan uji kecepatan", disabled=not models), st.empty()
+if clicked:
     examples = load_json(ASSET_DIR / "examples.json") or {}
     pool = [u for urls in examples.get("agreed", {}).values() for u in urls] or [text]
     batch = (pool * (100 // len(pool) + 1))[:100]
     results = []
-    progress = st.progress(0.0)
     for i, name in enumerate(models):
+        progress.markdown(buffer_html(f"Mengukur {DISPLAY_NAMES[name]}", i, len(models)), unsafe_allow_html=True)
         clf = get_classifier(name)
         clf.predict_proba(batch[:4])
         t0 = time.perf_counter()
         clf.predict_proba(batch)
         results.append({"Model": DISPLAY_NAMES[name], "ms": (time.perf_counter() - t0) * 1000 / len(batch)})
-        progress.progress((i + 1) / len(models))
     progress.empty()
     st.session_state["speed"] = pd.DataFrame(results)
 

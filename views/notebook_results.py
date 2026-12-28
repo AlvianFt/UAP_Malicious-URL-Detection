@@ -36,7 +36,6 @@ hero(
     f"Itu hasil {esc(best['Model'])}, model tunggal dengan macro-F1 tertinggi. Semua URL uji berasal dari situs (domain) yang "
     "<b>tidak pernah dilihat model</b> saat training.",
     error_mosaic(best_errors["error_rate"]),
-    f"Merah = URL yang salah ditebak ({best_errors['error_rate'] * 100:.1f}%)",
 )
 top_acc = comp.loc[comp["Accuracy"].idxmax()]
 voted = ensemble_scores()
@@ -50,8 +49,7 @@ md(figures_html(figures + [
 # ------------------------------------------------------------------ 01 dataset
 if dataset:
     section("Dataset dan pembersihan",
-            "Dataset Kaggle <i>Malicious URLs</i> menggabungkan lima sumber. Data dibersihkan dulu, lalu dibagi per domain "
-            "supaya halaman dari situs yang sama tidak muncul di data latih sekaligus data uji.")
+            "Data dibagi per domain, supaya situs yang sama tidak muncul di data latih sekaligus data uji.")
     left = st.container()
     raw_counts = dataset["raw_class_counts"]
     fig = go.Figure(go.Bar(
@@ -85,8 +83,7 @@ if dataset:
     left2.plotly_chart(styled(fig, 320, "Awalan URL per kelas"), width="stretch")
     right2.markdown(
         '<div class="note"><b>Mengapa URL dinormalisasi?</b><br>100% URL defacement dan 96% URL malware diawali '
-        "<code>http://</code>, sedangkan URL aman hanya 8%. Model bisa menebak <i>sumber data</i>, bukan isi URL. "
-        "Karena itu awalan <code>http(s)://</code> dan <code>www.</code> dibuang sebelum training dan saat prediksi di web.</div>",
+        "<code>http://</code>, sedangkan URL aman hanya 8%. Awalan ini dibuang supaya model menilai isi URL, bukan awalannya.</div>",
         unsafe_allow_html=True)
 
 # ------------------------------------------------------------------ 02 metrics
@@ -105,9 +102,9 @@ for j, c in enumerate(cols, start=1):
 md(table_html(["Model", "Akurasi", "Presisi", "Recall", "F1 macro", "F1 weighted", "ROC-AUC", "Parameter", "Latih (mnt)"],
               metric_rows, numeric=set(range(1, 9)), best=best_cells, total_last=bool(voted)))
 if voted:
-    md(f'<div class="note" style="margin-top:1rem"><b>Gabungan 4 model</b> merata-ratakan probabilitas keempat model (soft voting). '
-       f"Akurasinya naik dari {top_acc['Accuracy'] * 100:.2f}% menjadi <b>{voted['Accuracy'] * 100:.2f}%</b> dan macro-F1 naik dari "
-       f"{best['F1 (macro)']:.4f} menjadi <b>{voted['F1 (macro)']:.4f}</b> dibanding model tunggal terbaik.</div>")
+    md(f'<div class="note" style="margin-top:1rem">Dengan <b>menggabungkan keempat model</b> (soft voting), '
+       f"akurasi naik dari {top_acc['Accuracy'] * 100:.2f}% menjadi <b>{voted['Accuracy'] * 100:.2f}%</b> dan macro-F1 naik dari "
+       f"{best['F1 (macro)']:.4f} menjadi <b>{voted['F1 (macro)']:.4f}</b>.</div>")
 
 st.write("")
 metric_cols = ["Accuracy", "Precision (macro)", "Recall (macro)", "F1 (macro)"]
@@ -130,13 +127,12 @@ fig.update_yaxes(autorange="reversed", showgrid=False)
 fig.update_xaxes(showgrid=False)
 c2.plotly_chart(styled(fig, 380, "F1 per kelas"), width="stretch")
 weakest = f1.mean().idxmin()
-md(f'<div class="note">Kelas tersulit untuk semua model adalah <b>{esc(weakest)}</b> (rata-rata F1 {f1.mean()[weakest]:.3f}). '
-   "Recall-nya cukup baik, tetapi presisinya rendah: banyak URL aman ikut ditandai phishing.</div>")
 
 # ------------------------------------------------------------------ 03 training curves
-section("Kurva training", "Garis putus-putus menandai epoch terbaik yang disimpan (early stopping pada macro-F1 validasi).")
+section("Kurva training")
 pick = st.segmented_control("Model", [DISPLAY_NAMES[n] for n in names], default=DISPLAY_NAMES[names[0]], key="curve_model")
-h = histories[key_of[pick or DISPLAY_NAMES[names[0]]]]
+curve_name = key_of[pick or DISPLAY_NAMES[names[0]]]
+h = histories[curve_name]
 epochs = list(range(1, len(h["train_loss"]) + 1))
 fig = make_subplots(rows=1, cols=3, subplot_titles=("Loss", "Akurasi", "Macro-F1"), horizontal_spacing=0.07)
 for i, (tr, va) in enumerate([("train_loss", "val_loss"), ("train_acc", "val_acc"), ("train_f1", "val_f1")], start=1):
@@ -148,11 +144,11 @@ fig.update_annotations(font=dict(family="Host Grotesk", size=15, color=TEXT))
 fig.update_xaxes(gridcolor="#1D3A3F", dtick=1)
 fig.update_yaxes(gridcolor="#1D3A3F")
 fig.update_layout(margin=dict(t=84), legend=dict(y=1.16, x=0, xanchor="left"))
-st.plotly_chart(fig, width="stretch")
+st.plotly_chart(fig, width="stretch", key=f"curve-{curve_name}")  # a key per model replays the chart animation
 md(f'<div class="label">Epoch terbaik: {h["best_epoch"]} dari {len(epochs)}</div>')
 
 # ------------------------------------------------------------------ 04 confusion matrix
-section("Confusion matrix", "Kotak diagonal adalah tebakan yang benar.")
+section("Confusion matrix")
 c1, c2 = st.columns([2, 1], vertical_alignment="bottom")
 cm_pick = c1.segmented_control("Model ", [DISPLAY_NAMES[n] for n in names], default=DISPLAY_NAMES[names[0]], key="cm_model")
 normalized = c2.toggle("Tampilkan persentase per baris", value=True)
@@ -166,7 +162,7 @@ fig = go.Figure(go.Heatmap(
     textfont=dict(family="Martian Mono", size=12, color=TEXT)))
 fig.update_xaxes(title="Tebakan model", showgrid=False, side="top")
 fig.update_yaxes(title="Label sebenarnya", autorange="reversed", showgrid=False)
-st.plotly_chart(styled(fig, 430), width="stretch")
+st.plotly_chart(styled(fig, 430), width="stretch", key=f"cm-{cm_name}-{normalized}")
 
 # ------------------------------------------------------------------ 05 errors
 section("Analisis error")
@@ -177,9 +173,9 @@ er_name = key_of[er_pick or DISPLAY_NAMES[names[0]]]
 e = errors[er_name]
 md(figures_html([
     ("Jumlah error", fmt(e["error_count"]), f"{e['error_rate'] * 100:.2f}% dari data uji"),
-    ("Yakin saat benar", f"{e['confidence_correct']:.3f}", "rata-rata keyakinan"),
-    ("Yakin saat salah", f"{e['confidence_incorrect']:.3f}", "rata-rata keyakinan"),
-    ("Selisih keyakinan", f"{e['confidence_gap']:.3f}", "makin besar makin baik"),
+    ("Yakin saat benar", f"{e['confidence_correct']:.3f}", ""),
+    ("Yakin saat salah", f"{e['confidence_incorrect']:.3f}", ""),
+    ("Selisih keyakinan", f"{e['confidence_gap']:.3f}", ""),
 ], quiet=True))
 st.write("")
 c1, c2 = st.columns([1.5, 1], gap="medium")
@@ -190,23 +186,17 @@ if not pairs.empty:
                            text=[fmt(int(c)) for c in pairs["count"]], textposition="outside", cliponaxis=False))
     fig.update_yaxes(autorange="reversed")
     fig.update_xaxes(range=[0, pairs["count"].max() * 1.15])
-    c1.plotly_chart(styled(fig, 340, "Kekeliruan terbanyak"), width="stretch")
+    c1.plotly_chart(styled(fig, 340, "Kekeliruan terbanyak"), width="stretch", key=f"pairs-{er_name}")
 levels = e["errors_by_confidence"]
 level_names = {"low (<0.6)": "rendah <0,6", "medium (0.6-0.8)": "sedang", "high (>=0.8)": "tinggi ≥0,8"}
 fig = go.Figure(go.Bar(x=[level_names.get(k, k) for k in levels], y=list(levels.values()), marker_color=["#1F6B4E", "#2A9B66", "#5CD98F"],
                        text=[fmt(v) for v in levels.values()], textposition="outside", cliponaxis=False))
 fig.update_yaxes(showticklabels=False, showgrid=False)
-c2.plotly_chart(styled(fig, 340, "Error per keyakinan"), width="stretch")
+c2.plotly_chart(styled(fig, 340, "Error per keyakinan"), width="stretch", key=f"levels-{er_name}")
 
 high = levels.get("high (>=0.8)", 0)
-top_pair = pairs.iloc[0] if not pairs.empty else None
-md(
-    f'<div class="note">{esc(er_pick)} salah pada <b>{e["error_rate"] * 100:.2f}%</b> URL uji. '
-    + (f"Kekeliruan terbanyak adalah <b>{CLASS_LABEL_ID[top_pair['true']]} → {CLASS_LABEL_ID[top_pair['predicted']]}</b> "
-       f"({fmt(int(top_pair['count']))} kasus). " if top_pair is not None else "")
-    + f"{high / max(e['error_count'], 1):.0%} error terjadi dengan keyakinan tinggi (≥ 0,8). Artinya banyak kesalahan "
-    "bersifat sistematis: pola URL-nya memang mirip kelas lain, atau labelnya sendiri meragukan.</div>"
-)
+md(f'<div class="note"><b>{high / max(e["error_count"], 1):.0%} error</b> terjadi dengan keyakinan tinggi (≥ 0,8). '
+   "Pola URL-nya memang mirip kelas lain, atau labelnya sendiri meragukan.</div>")
 mis_path = MODEL_DIR / er_name / f"{er_name}_misclassified.csv"
 if mis_path.exists():
     mis = pd.read_csv(mis_path).head(12)
@@ -218,7 +208,7 @@ if mis_path.exists():
        + table_html(["URL (dinormalisasi)", "Label asli", "Tebakan", "Yakin"], mis_rows, numeric={3}, rowhead=False))
 
 # ------------------------------------------------------------------ 06 cost
-section("Akurasi vs. biaya", "Model yang lebih besar tidak otomatis lebih baik. Ukuran bulatan menunjukkan jumlah parameter.")
+section("Akurasi vs. biaya")
 c1, c2 = st.columns([1.3, 1], gap="medium")
 fig = go.Figure()
 for _, row in comp.iterrows():

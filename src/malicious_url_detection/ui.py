@@ -18,12 +18,12 @@ from pathlib import Path
 import streamlit as st
 from PIL import Image
 
+from .loading import buffer_html, wipe_html
 from .preprocessing import CLASSES
 
 ROOT = Path(__file__).resolve().parents[2]
 MODEL_DIR = ROOT / "model"
 ASSET_DIR = ROOT / "assets"
-THEME_CSS = Path(__file__).with_name("theme.css")
 
 # Fills (marks, tags) and brighter text variants. Both palettes were checked for colour-vision deficiency on the
 # dark panel; class colours are always accompanied by the class name.
@@ -45,10 +45,6 @@ SUPPORT, AGAINST = "#3FA9F5", "#F0803C"  # LIME: pushes towards / away from the 
 SURFACE, SURFACE_2, LINE, TEXT, TEXT_2 = "#0B1A1E", "#10262B", "#1D3A3F", "#E8F6EF", "#A9C6BD"
 MINT, AMBER, NEUTRAL = "#66F59B", "#FFB938", "#5E7F79"
 MINT_SCALE = [[0, "#10262B"], [0.5, "#17533F"], [1, "#1F8A55"]]
-
-
-def inject_css() -> None:
-    st.markdown(f"<style>{THEME_CSS.read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
 
 
 def esc(text) -> str:
@@ -156,9 +152,8 @@ def error_mosaic(error_rate: float, cols: int = 120, rows: int = 12, seed: int =
 
 
 # ---------------------------------------------------------------- page pieces
-def hero(title: str, lede_html: str, mosaic: str = "", caption: str = "") -> None:
-    md(f'<div class="hero"><h1>{glitch_html(title)}</h1><p>{lede_html}</p></div>{mosaic}'
-       + (f'<div class="caption">{esc(caption)}</div>' if caption else ""))
+def hero(title: str, lede_html: str, mosaic: str = "") -> None:
+    md(f'<div class="hero"><h1>{glitch_html(title)}</h1><p>{lede_html}</p></div>{mosaic}' + wipe_html())
 
 
 def section(title: str, lede: str | None = None) -> None:
@@ -181,7 +176,7 @@ def evidence_html(url: str) -> str:
     return f'<div class="evidence">{chars}{"…" if len(url) > 400 else ""}</div>'
 
 
-def terminal_html(url: str, done: list, running: str | None = None) -> str:
+def terminal_html(url: str, done: list, total: int, running: str | None = None) -> str:
     """Live log of a scan: one line per finished prediction, plus the model that is working right now."""
     lines = [f'<div><i>$</i> periksa {esc(url[:80])}{"…" if len(url) > 80 else ""}</div>']
     for p in done:
@@ -189,7 +184,7 @@ def terminal_html(url: str, done: list, running: str | None = None) -> str:
                      f'<b style="color:{CLASS_TEXT[p.label]}">{CLASS_LABEL_ID[p.label]} {p.confidence * 100:.1f}%</b></div>')
     if running:
         lines.append(f'<div class="run"><i>[ .. ]</i> {DISPLAY_NAMES[running]} sedang membaca URL</div>')
-    return '<div class="terminal">' + "".join(lines) + "</div>"
+    return '<div class="terminal">' + "".join(lines) + buffer_html("Memindai", len(done), total) + "</div>"
 
 
 def tag_html(label: str) -> str:
@@ -236,7 +231,7 @@ def weights_html(segments: list[tuple[str, float | None]], limit: int = 8) -> st
 
 
 def figures_html(items: list[tuple[str, str, str]], quiet: bool = False) -> str:
-    cells = "".join(f'<div class="figure"><div class="k">{esc(k)}</div><div class="v">{esc(v)}</div><div class="s">{esc(s)}</div></div>'
+    cells = "".join(f'<div class="figure"><div class="k">{esc(k)}</div><div class="v">{esc(v)}</div>{f'<div class="s">{esc(s)}</div>' if s else ""}</div>'
                     for k, v, s in items)
     return f'<div class="figures{" quiet" if quiet else ""}">{cells}</div>'
 
@@ -262,12 +257,6 @@ def table_html(header: list[str], rows: list[list], numeric=frozenset(), best: d
         body.append(f"<tr{cls}>" + "".join(cells) + "</tr>")
     return (f'<div class="tablewrap"><table class="grid"><thead><tr>{head}</tr></thead>'
             f'<tbody>{"".join(body)}</tbody></table></div>')
-
-
-def footer() -> None:
-    md(
-        '<div class="foot">URL hanya dianalisis sebagai teks. Tautan tidak pernah dibuka atau diakses.</div>'
-    )
 
 
 def load_json(path: Path) -> dict | list | None:

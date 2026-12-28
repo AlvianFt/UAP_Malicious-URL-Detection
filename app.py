@@ -8,7 +8,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 import streamlit as st  # noqa: E402
 
-from malicious_url_detection.ui import footer, inject_css, md  # noqa: E402
+from malicious_url_detection.loading import boot, inject_css  # noqa: E402
 
 st.set_page_config(
     page_title="Cegat URL: deteksi URL berbahaya",
@@ -17,6 +17,9 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 inject_css()
+boot()
+
+from malicious_url_detection.ui import md  # noqa: E402  (after boot: this import pulls in PyTorch)
 
 pages = [
     st.Page("views/scanner.py", title="Pemindai", default=True),
@@ -30,11 +33,10 @@ md('<div class="strip">UAP Machine Learning, Lab Informatika UMM</div>')
 # floating navigation dock
 with st.container(key="dock", horizontal=True, vertical_alignment="center"):
     with st.container(key="dock-brand", width="content"):
-        md('<div class="brand"><i></i><span>Cegat URL</span></div>')
+        md('<div class="brand"><i class="mark"></i><span>Cegat URL</span></div>')
     for i, page in enumerate(pages):
         state = "on" if page.url_path == current.url_path else "off"
         with st.container(key=f"nav-{state}-{i}", width="content"):
             st.page_link(page)
 
 current.run()
-footer()

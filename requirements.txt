@@ -2,7 +2,7 @@
 # Local development uses PDM instead: `pdm install`.
 --extra-index-url https://download.pytorch.org/whl/cpu
 torch>=2.6
-streamlit>=1.40
+streamlit>=1.68
 transformers>=4.46
 numpy>=2.0
 pandas>=2.2

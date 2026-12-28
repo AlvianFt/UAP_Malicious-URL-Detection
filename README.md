@@ -185,6 +185,7 @@ UAP_Malicious-URL-Detection/
 │   ├── models.py                   arsitektur LSTM, GRU, Transformer
 │   ├── inference.py                prediksi, gabungan model, LIME
 │   ├── ui.py                       komponen tampilan
+│   ├── loading.py                  layar loading dan transisi halaman
 │   └── theme.css                   gaya tampilan
 ├── source_code/                    notebook pelatihan
 ├── model/                          model terlatih dan hasil evaluasi
