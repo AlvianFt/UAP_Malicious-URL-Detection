@@ -1,17 +1,13 @@
-"""The three character-level networks (LSTM, GRU, Transformer) and the BERT loader."""
-
 from __future__ import annotations
 
 import torch
 from torch import nn
 from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
 
-BERT_CHECKPOINT = "google/bert_uncased_L-4_H-256_A-4"  # official Google BERT-Mini
+BERT_CHECKPOINT = "google/bert_uncased_L-4_H-256_A-4"
 
 
 class _RecurrentClassifier(nn.Module):
-    """Embedding -> 2-layer bidirectional RNN -> mean+max pooling -> classifier head."""
-
     rnn_cls: type[nn.Module] = nn.LSTM
 
     def __init__(
@@ -61,8 +57,6 @@ class CharGRUClassifier(_RecurrentClassifier):
 
 
 class CharTransformerClassifier(nn.Module):
-    """Character embeddings + learned positions -> Transformer encoder -> [CLS] token -> classifier."""
-
     def __init__(
         self,
         vocab_size: int,

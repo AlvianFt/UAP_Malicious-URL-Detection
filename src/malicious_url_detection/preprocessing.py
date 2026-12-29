@@ -1,5 +1,3 @@
-"""URL cleaning and character-level tokenization shared by the notebook and the web app."""
-
 from __future__ import annotations
 
 import json
@@ -18,14 +16,6 @@ _WWW_RE = re.compile(r"^www\d*\.", re.IGNORECASE)
 
 
 def normalize_url(url: str) -> str:
-    """Remove formatting that differs between the dataset's sources.
-
-    The dataset merges several sources, and some of them store URLs with
-    ``http://`` or ``www.`` while others do not. Left in place, that prefix
-    lets a model guess the source (and therefore the label) instead of
-    learning what the URL itself looks like. We strip the scheme and a
-    leading ``www.`` so every model sees the same kind of string.
-    """
     url = str(url).strip().strip('"').strip("'")
     url = _SCHEME_RE.sub("", url)
     url = _WWW_RE.sub("", url)
@@ -33,12 +23,6 @@ def normalize_url(url: str) -> str:
 
 
 class CharTokenizer:
-    """Maps each character of a URL to an integer id.
-
-    Ids 0, 1 and 2 are reserved for padding, unknown characters and the
-    [CLS] token that the Transformer model reads its prediction from.
-    """
-
     PAD, UNK, CLS = 0, 1, 2
     SPECIALS = ["<pad>", "<unk>", "<cls>"]
 
@@ -60,7 +44,6 @@ class CharTokenizer:
         return len(self.vocab) + len(self.SPECIALS)
 
     def encode(self, texts: list[str], add_cls: bool = False) -> tuple[torch.Tensor, torch.Tensor]:
-        """Return (ids, lengths). Long URLs are truncated, short ones padded."""
         limit = self.max_len - (1 if add_cls else 0)
         batch = torch.zeros((len(texts), self.max_len), dtype=torch.long)
         lengths = torch.zeros(len(texts), dtype=torch.long)

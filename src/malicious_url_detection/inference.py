@@ -1,8 +1,3 @@
-"""Load the trained models from ``model/`` and run predictions and LIME explanations.
-
-Nothing here opens or visits a URL: every URL is treated purely as text.
-"""
-
 from __future__ import annotations
 
 import json
@@ -25,7 +20,6 @@ DISPLAY_NAMES: dict[str, str] = {
     "bert": "BERT",
 }
 
-# Characters that split a URL into the pieces LIME switches on and off.
 URL_SPLIT = r"[/\.\?=&\-_:@%#~+,;!]"
 
 
@@ -39,8 +33,6 @@ class Prediction:
 
 
 class URLClassifier:
-    """One trained model plus everything needed to turn raw URLs into probabilities."""
-
     def __init__(self, name: str, model_dir: str | Path, device: str | None = None):
         self.name = name
         self.dir = Path(model_dir) / name
@@ -97,7 +89,6 @@ class URLClassifier:
 
 
 def ensemble(predictions: list[Prediction]) -> Prediction:
-    """Average the probability vectors of several models (soft voting)."""
     classes = list(predictions[0].probabilities)
     mean = np.mean([[p.probabilities[c] for c in classes] for p in predictions], axis=0)
     top = int(mean.argmax())
@@ -113,16 +104,6 @@ def ensemble(predictions: list[Prediction]) -> Prediction:
 def explain_with_lime(
     classifier: URLClassifier, url: str, num_samples: int = 400, label: int | None = None
 ) -> tuple[list[tuple[str, float | None]], str]:
-    """Explain one prediction with LIME.
-
-    The URL is cut into pieces at the characters in ``URL_SPLIT``. LIME then
-    hides random pieces, watches how the model's probability changes, and fits
-    a small linear model to estimate how much each piece pushed the prediction.
-
-    Returns ``(segments, explained_label)`` where ``segments`` is the URL in
-    order as ``(text, weight)``; separators get ``None``. A positive weight
-    pushed the model toward ``explained_label``.
-    """
     from lime.lime_text import LimeTextExplainer
 
     text = normalize_url(url)

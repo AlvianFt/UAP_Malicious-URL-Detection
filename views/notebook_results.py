@@ -1,5 +1,3 @@
-"""Results exported by the training notebook: dataset, metrics, curves, confusion matrices, errors."""
-
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
@@ -27,7 +25,7 @@ comp = pd.DataFrame(comparison).sort_values("F1 (macro)", ascending=False).reset
 best = comp.iloc[0]
 key_of = {v: k for k, v in DISPLAY_NAMES.items()}
 test_size = sum(metrics[names[0]]["per_class"][c]["support"] for c in CLASSES)
-fmt = lambda n: f"{n:,}"  # noqa: E731
+fmt = lambda n: f"{n:,}"
 
 best_errors = errors[key_of[best["Model"]]]
 hero(
@@ -46,7 +44,6 @@ md(figures_html(figures + [
     ("Macro-F1 tunggal terbaik", f"{best['F1 (macro)']:.4f}", best["Model"]),
 ]))
 
-# ------------------------------------------------------------------ 01 dataset
 if dataset:
     section("Dataset dan pembersihan",
             "Data dibagi per domain, supaya situs yang sama tidak muncul di data latih sekaligus data uji.")
@@ -86,7 +83,6 @@ if dataset:
         "<code>http://</code>, sedangkan URL aman hanya 8%. Awalan ini dibuang supaya model menilai isi URL, bukan awalannya.</div>",
         unsafe_allow_html=True)
 
-# ------------------------------------------------------------------ 02 metrics
 section("Ringkasan metrik")
 cols = ["Accuracy", "Precision (macro)", "Recall (macro)", "F1 (macro)", "F1 (weighted)", "ROC-AUC (macro)"]
 metric_rows, best_cells = [], {}
@@ -116,9 +112,9 @@ for _, row in comp.iterrows():
                     hovertemplate="%{x}: %{y:.4f}<extra>" + row["Model"] + "</extra>")
 low, high_v = float(comp[metric_cols].values.min()), float(comp[metric_cols].values.max())
 fig.update_yaxes(range=[low - 0.02, high_v + 0.02])
-fig.update_layout(scattermode="group", scattergap=0.55)  # side by side, so near-equal scores stay visible
+fig.update_layout(scattermode="group", scattergap=0.55)
 c1, c2 = st.columns([1.45, 1], gap="medium")
-c1.plotly_chart(styled(fig, 380, "Metrik keseluruhan").update_layout(margin_t=94), width="stretch")  # room for a two-row legend on phones
+c1.plotly_chart(styled(fig, 380, "Metrik keseluruhan").update_layout(margin_t=94), width="stretch")
 f1 = pd.DataFrame({DISPLAY_NAMES[n]: {CLASS_LABEL_ID[c]: metrics[n]["per_class"][c]["f1"] for c in CLASSES} for n in names}).T
 fig = go.Figure(go.Heatmap(z=f1.values, x=f1.columns, y=f1.index, text=np.round(f1.values, 3), texttemplate="%{text}",
                            colorscale=MINT_SCALE, showscale=False, xgap=3, ygap=3,
@@ -128,7 +124,6 @@ fig.update_xaxes(showgrid=False)
 c2.plotly_chart(styled(fig, 380, "F1 per kelas"), width="stretch")
 weakest = f1.mean().idxmin()
 
-# ------------------------------------------------------------------ 03 training curves
 section("Kurva training")
 pick = st.segmented_control("Model", [DISPLAY_NAMES[n] for n in names], default=DISPLAY_NAMES[names[0]], key="curve_model")
 curve_name = key_of[pick or DISPLAY_NAMES[names[0]]]
@@ -144,10 +139,9 @@ fig.update_annotations(font=dict(family="Host Grotesk", size=15, color=TEXT))
 fig.update_xaxes(gridcolor="#1D3A3F", dtick=1)
 fig.update_yaxes(gridcolor="#1D3A3F")
 fig.update_layout(margin=dict(t=84), legend=dict(y=1.16, x=0, xanchor="left"))
-st.plotly_chart(fig, width="stretch", key=f"curve-{curve_name}")  # a key per model replays the chart animation
+st.plotly_chart(fig, width="stretch", key=f"curve-{curve_name}")
 md(f'<div class="label">Epoch terbaik: {h["best_epoch"]} dari {len(epochs)}</div>')
 
-# ------------------------------------------------------------------ 04 confusion matrix
 section("Confusion matrix")
 c1, c2 = st.columns([2, 1], vertical_alignment="bottom")
 cm_pick = c1.segmented_control("Model ", [DISPLAY_NAMES[n] for n in names], default=DISPLAY_NAMES[names[0]], key="cm_model")
@@ -164,7 +158,6 @@ fig.update_xaxes(title="Tebakan model", showgrid=False, side="top")
 fig.update_yaxes(title="Label sebenarnya", autorange="reversed", showgrid=False)
 st.plotly_chart(styled(fig, 430), width="stretch", key=f"cm-{cm_name}-{normalized}")
 
-# ------------------------------------------------------------------ 05 errors
 section("Analisis error")
 best_key = key_of.get(best["Model"])
 er_pick = st.segmented_control("Model  ", [DISPLAY_NAMES[n] for n in names],
@@ -207,7 +200,6 @@ if mis_path.exists():
     md('<div class="label" style="margin:1.2rem 0 .5rem 0">Kesalahan dengan keyakinan tertinggi</div>'
        + table_html(["URL (dinormalisasi)", "Label asli", "Tebakan", "Yakin"], mis_rows, numeric={3}, rowhead=False))
 
-# ------------------------------------------------------------------ 06 cost
 section("Akurasi vs. biaya")
 c1, c2 = st.columns([1.3, 1], gap="medium")
 fig = go.Figure()
@@ -225,7 +217,6 @@ fig = go.Figure(go.Bar(x=comp["Model"], y=comp["Parameters"] / 1e6, marker_color
 fig.update_yaxes(showticklabels=False, showgrid=False)
 c2.plotly_chart(styled(fig, 360, "Jumlah parameter"), width="stretch")
 
-# ------------------------------------------------------------------ 07 figures
 images = [("LIME pada data uji", "lime_examples.png"), ("Panjang URL per kelas", "eda_url_length.png"),
           ("Komposisi karakter", "eda_char_composition.png")]
 images = [(t, f) for t, f in images if (ASSET_DIR / f).exists()]
@@ -234,7 +225,6 @@ if images:
     for tab, (_, file) in zip(st.tabs([t for t, _ in images]), images):
         tab.image(str(ASSET_DIR / file), width="stretch")
 
-# ------------------------------------------------------------------ 08 conclusion
 section("Kesimpulan")
 second = comp.iloc[1]
 fast = comp.loc[comp["Train time (min)"].idxmin()]

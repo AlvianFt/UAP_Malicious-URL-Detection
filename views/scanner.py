@@ -1,5 +1,3 @@
-"""Main page: scan one URL or a list of URLs with one model or all four."""
-
 import re
 import time
 
@@ -18,10 +16,9 @@ from malicious_url_detection.ui import (
 
 MAX_URL_LEN = 2000
 MAX_BATCH = 200
-LOG_PAUSE = 0.18  # seconds per log line: the models answer faster than anyone can read
+LOG_PAUSE = 0.18
 ALL = "Semua model"
 
-# (row, column, class, example index): real test URLs that all four models classified correctly
 HERO_TAGS = ((2, 8, "phishing", 1), (3, 62, "malware", 0), (7, 30, "defacement", 3), (6, 84, "phishing", 0), (11, 3, "malware", 1),
              (12, 88, "benign", 0))
 
@@ -56,7 +53,6 @@ def run_scan(url: str, names: list[str], screen) -> dict:
     return {"url": url, "names": names, "preds": preds, "combined": ensemble(preds) if len(preds) > 1 else preds[0]}
 
 
-# ------------------------------------------------------------------ the scan box
 with st.container(key="scanbox"):
     with st.container(horizontal=True, gap="medium", vertical_alignment="bottom"):
         choice = st.segmented_control("Model", [ALL] + [DISPLAY_NAMES[m] for m in models], default=ALL,
@@ -87,9 +83,7 @@ with st.container(key="scanbox"):
                            placeholder="google.com/search?q=cuaca\nfree-gift-card.top/claim?id=8812\n…")
         batch_go = st.button("Pindai semua")
 
-# ------------------------------------------------------------------ single URL
 if mode == "Satu URL":
-    # placeholders exist on every run: a missing element would shift the ones below it and replay their animations
     screen = st.empty()
     if submitted:
         cleaned = (url or "").strip()
@@ -109,7 +103,6 @@ if mode == "Satu URL":
         preds, combined = scan["preds"], scan["combined"]
         normalized = normalize_url(scan["url"])
 
-        # a new key per scan makes Streamlit rebuild these elements, so their animations play again
         with st.container(key=f"result-{st.session_state.get('scan_count', 0)}"):
             section("Hasil pemindaian")
             md(evidence_html(scan["url"]))
@@ -122,7 +115,6 @@ if mode == "Satu URL":
             else:
                 who, agree = f"Model {DISPLAY_NAMES[preds[0].model]}", ""
             word = CLASS_LABEL_ID[combined.label]
-            # a dangerous verdict keeps glitching, a safe one stays calm
             word_class = ["word"] + ["long"] * (len(word) > 8) + ["danger"] * (combined.label != "benign")
             md(
                 f'<div class="verdict frame" style="--c:{CLASS_INK[combined.label]};--ct:{CLASS_TEXT[combined.label]}">'
@@ -181,7 +173,6 @@ if mode == "Satu URL":
                 + weights_html(lime["segments"])
             )
 
-# ------------------------------------------------------------------ batch
 else:
     waiting = st.empty()
     if batch_go:
@@ -217,6 +208,5 @@ else:
         st.download_button("Unduh hasil (CSV)", table.to_csv(index=False).encode("utf-8"),
                            file_name="hasil_pemindaian_url.csv", mime="text/csv")
 
-# ------------------------------------------------------------------ nothing scanned yet
 if not (st.session_state.get("last_scan") if mode == "Satu URL" else st.session_state.get("batch") is not None):
     md('<div style="height:2rem"></div>' + figures_html(headline_stats()))

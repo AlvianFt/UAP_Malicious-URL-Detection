@@ -209,12 +209,7 @@ UAP_Malicious-URL-Detection/
 ## 12. Referensi
 
 - sid321axn. *Malicious URLs dataset*. [Kaggle](https://www.kaggle.com/datasets/sid321axn/malicious-urls-dataset).
-- Hochreiter, S., & Schmidhuber, J. (1997). *Long Short-Term Memory*.
-- Cho, K., et al. (2014). *Learning Phrase Representations using RNN Encoder-Decoder for Statistical Machine Translation*.
 - Vaswani, A., et al. (2017). *Attention Is All You Need*.
-- Devlin, J., et al. (2019). *BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding*.
-- Turc, I., et al. (2019). *Well-Read Students Learn Better: On the Importance of Pre-training Compact Models*.
-- Ribeiro, M. T., et al. (2016). *"Why Should I Trust You?": Explaining the Predictions of Any Classifier*.
 
 ## 13. Lisensi
 

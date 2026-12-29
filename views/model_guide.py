@@ -1,5 +1,3 @@
-"""Explains how the four models differ: what they read, how they are built, and when to use each."""
-
 import time
 
 import pandas as pd
@@ -33,7 +31,6 @@ hero(
 )
 md(figures_html([(DISPLAY_NAMES[m], params(m), "parameter") for m in ORDER], quiet=True))
 
-# ------------------------------------------------------------------ 01 tokens
 section("Apa yang sebenarnya dilihat model")
 with st.container(key="panel-tokens"):
     sample = st.text_input("URL percobaan", value="secure-login.paypa1-verify.com/account/update.php?id=9921", key="guide_url")
@@ -61,7 +58,6 @@ md(
     f'<div class="count">{bert_count} <span class="label">token</span></div><div class="foot-note">{bert_foot}</div></div></div>'
 )
 
-# ------------------------------------------------------------------ 02 architecture
 section("Susunan lapisan")
 
 
@@ -94,7 +90,6 @@ for name in ORDER:
     )
 md('<div class="stacks">' + "".join(cards) + "</div>")
 
-# ------------------------------------------------------------------ 03 concepts
 section("Perbandingan konsep")
 aspects = {
     "Cara membaca": ["Karakter, satu per satu", "Karakter, satu per satu", "Karakter, semua sekaligus", "Potongan kata (WordPiece)"],
@@ -112,7 +107,6 @@ aspects = {
 table_rows = [[esc(k)] + [esc(v) for v in vals] for k, vals in aspects.items()]
 md(table_html(["Aspek", "LSTM", "GRU", "Transformer", "BERT"], table_rows))
 
-# ------------------------------------------------------------------ 04 choosing
 section("Jadi, model mana yang dipakai?")
 if rows:
     best = max(rows, key=lambda r: r["F1 (macro)"])
@@ -133,7 +127,6 @@ if rows:
         md('<div class="note" style="margin-top:1rem">Akurasi dan macro-F1 tertinggi didapat dengan mode <b>Semua model</b>: '
            f'<b>{voted["Accuracy"] * 100:.2f}%</b> dan <b>{voted["F1 (macro)"]:.4f}</b>.</div>')
 
-# ------------------------------------------------------------------ 05 live speed
 section("Uji kecepatan langsung")
 clicked, progress = st.button("Jalankan uji kecepatan", disabled=not models), st.empty()
 if clicked:

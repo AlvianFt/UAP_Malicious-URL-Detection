@@ -1,14 +1,12 @@
-"""Quick checks that preprocessing and the three character models work: `pdm run python -m pytest` or run this file."""
-
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-import torch  # noqa: E402
+import torch
 
-from malicious_url_detection.models import build_char_model  # noqa: E402
-from malicious_url_detection.preprocessing import CharTokenizer, normalize_url  # noqa: E402
+from malicious_url_detection.models import build_char_model
+from malicious_url_detection.preprocessing import CharTokenizer, normalize_url
 
 
 def test_normalize_url_strips_scheme_and_www():

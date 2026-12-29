@@ -1,11 +1,3 @@
-"""Visual language of the web app: a dark security console.
-
-Near-black teal, mint, a light grotesque for headlines, a pixel face for verdicts and numbers, and a mosaic in
-which every cell stands for real data (one URL character, or a share of the test set). All CSS lives in
-``theme.css``. Helpers return HTML rendered with ``st.markdown(..., unsafe_allow_html=True)``.
-URLs are always HTML-escaped and never turned into links.
-"""
-
 from __future__ import annotations
 
 import base64
@@ -25,8 +17,6 @@ ROOT = Path(__file__).resolve().parents[2]
 MODEL_DIR = ROOT / "model"
 ASSET_DIR = ROOT / "assets"
 
-# Fills (marks, tags) and brighter text variants. Both palettes were checked for colour-vision deficiency on the
-# dark panel; class colours are always accompanied by the class name.
 CLASS_INK = {"benign": "#2FB86A", "defacement": "#D08A12", "phishing": "#EE3F55", "malware": "#7C86F5"}
 CLASS_TEXT = {"benign": "#7DF7A6", "defacement": "#FFC04D", "phishing": "#FF6B7A", "malware": "#ABB2FF"}
 TAG_TEXT = {"benign": "#04140B", "defacement": "#1A1002", "phishing": "#FFFFFF", "malware": "#080A24"}
@@ -39,8 +29,8 @@ CLASS_MEANING = {
     "malware": "Pola tautan yang menyebarkan atau mengunduh perangkat lunak berbahaya.",
 }
 MODEL_INK = {"LSTM": "#19A8B8", "GRU": "#D55181", "Transformer": "#3987E5", "BERT": "#A8A23A"}
-SPIN_SYMBOLS = "01#$%&*+=<>/?@[]{}"  # shown while a URL is being "decrypted"
-SUPPORT, AGAINST = "#3FA9F5", "#F0803C"  # LIME: pushes towards / away from the verdict
+SPIN_SYMBOLS = "01#$%&*+=<>/?@[]{}"
+SUPPORT, AGAINST = "#3FA9F5", "#F0803C"
 
 SURFACE, SURFACE_2, LINE, TEXT, TEXT_2 = "#0B1A1E", "#10262B", "#1D3A3F", "#E8F6EF", "#A9C6BD"
 MINT, AMBER, NEUTRAL = "#66F59B", "#FFB938", "#5E7F79"
@@ -55,7 +45,6 @@ def md(markup: str) -> None:
     st.markdown(markup, unsafe_allow_html=True)
 
 
-# ---------------------------------------------------------------- mosaics
 def _rgb(color: str) -> tuple[int, int, int]:
     return tuple(int(color[i:i + 2], 16) for i in (1, 3, 5))
 
@@ -80,10 +69,6 @@ def _mosaic_html(base: dict, over: dict, cols: int, rows: int, extra: str = "", 
 
 @st.cache_data(show_spinner=False)
 def url_mosaic(cols: int = 104, rows: int = 25, tags: tuple = (), seed: int = 7) -> str:
-    """Each cell is one character of a real test-set URL; letters are dark, digits lighter, symbols brightest.
-
-    ``tags`` holds (row, col, class, index): that example URL (all models agreed on it) is pinned there and labelled.
-    """
     rng = random.Random(seed)
     examples = load_json(ASSET_DIR / "examples.json") or {}
     agreed = examples.get("agreed", {})
@@ -138,7 +123,6 @@ def url_mosaic(cols: int = 104, rows: int = 25, tags: tuple = (), seed: int = 7)
 
 @st.cache_data(show_spinner=False)
 def error_mosaic(error_rate: float, cols: int = 120, rows: int = 12, seed: int = 3) -> str:
-    """Waffle of the test set: the share of red cells equals ``error_rate`` (positions are random)."""
     rng = random.Random(seed)
     cells = [(x, y) for y in range(rows) for x in range(cols)]
     wrong = set(rng.sample(cells, round(error_rate * len(cells))))
@@ -151,7 +135,6 @@ def error_mosaic(error_rate: float, cols: int = 120, rows: int = 12, seed: int =
     return _mosaic_html(base, over, cols, rows, flat=True)
 
 
-# ---------------------------------------------------------------- page pieces
 def hero(title: str, lede_html: str, mosaic: str = "") -> None:
     md(f'<div class="hero"><h1>{glitch_html(title)}</h1><p>{lede_html}</p></div>{mosaic}' + wipe_html())
 
@@ -161,12 +144,10 @@ def section(title: str, lede: str | None = None) -> None:
 
 
 def glitch_html(text: str) -> str:
-    """Text with two coloured ghost copies that CSS tears apart for a moment (class ``glitch`` in theme.css)."""
     return f'<span class="glitch" data-text="{esc(text)}">{esc(text)}</span>'
 
 
 def evidence_html(url: str) -> str:
-    """The scanned URL, "decrypted" on screen: each character spins through random symbols before it locks in."""
     shown = url[:400]
     step = min(0.05, 1.1 / max(len(shown), 1))
     chars = "".join(
@@ -177,7 +158,6 @@ def evidence_html(url: str) -> str:
 
 
 def terminal_html(url: str, done: list, total: int, running: str | None = None) -> str:
-    """Live log of a scan: one line per finished prediction, plus the model that is working right now."""
     lines = [f'<div><i>$</i> periksa {esc(url[:80])}{"…" if len(url) > 80 else ""}</div>']
     for p in done:
         lines.append(f'<div><i>[ ok ]</i> {DISPLAY_NAMES[p.model]} selesai, {p.latency_ms:.0f} ms '
@@ -238,7 +218,6 @@ def figures_html(items: list[tuple[str, str, str]], quiet: bool = False) -> str:
 
 def table_html(header: list[str], rows: list[list], numeric=frozenset(), best: dict[int, int] | None = None,
                rowhead: bool = True, total_last: bool = False) -> str:
-    """HTML table. Cell values are inserted as given (escape them first). ``best`` maps column -> row to highlight."""
     best = best or {}
     head = "".join(f'<th class="{"num" if i in numeric else ""}">{esc(h)}</th>' for i, h in enumerate(header))
     body = []
@@ -290,8 +269,7 @@ def styled(fig, height: int = 360, title: str | None = None):
     return fig
 
 
-# ---------------------------------------------------------------- model access
-from .inference import DISPLAY_NAMES, MODEL_NAMES, URLClassifier  # noqa: E402
+from .inference import DISPLAY_NAMES, MODEL_NAMES, URLClassifier
 
 
 def available_models() -> list[str]:
@@ -312,7 +290,6 @@ def best_model_name() -> str | None:
 
 
 def ensemble_scores() -> dict | None:
-    """Test-set scores of the four models voting together (written by section 12 of the notebook)."""
     scores = load_json(MODEL_DIR / "ensemble.json")
     return {**scores, "Model": "Gabungan 4 model"} if scores else None
 
